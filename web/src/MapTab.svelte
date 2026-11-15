@@ -34,6 +34,7 @@
     <span><i class="dot"></i> To go</span>
     <span><i class="dot grey"></i> Visited</span>
     <span><i class="dot home"></i> Home</span>
+    <span><i class="dot mrt"></i> MRT</span>
   </div>
 
   {#if !saved}
@@ -55,6 +56,7 @@
   .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .1); }
   .dot.grey { background: var(--faint); }
   .dot.home { background: var(--ink); border-radius: 3px; }
+  .dot.mrt { width: 8px; height: 8px; border-width: 1.5px; background: conic-gradient(#dc241f 0 25%, #009645 0 50%, #9016b2 0 75%, #fa9e0d 0); }
   .offline {
     position: absolute; left: .75rem; right: .75rem; z-index: 2;
     bottom: calc(var(--nav-h) + .75rem + env(safe-area-inset-bottom));

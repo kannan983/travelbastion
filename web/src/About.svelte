@@ -129,7 +129,7 @@
     </dl>
     <p class="help">
       Add places by pasting Google Maps links on the Places tab. Everything you've opened stays readable offline;
-      changes need Tailscale on and the laptop awake. Map data © OpenStreetMap contributors, via Protomaps.
+      changes need Tailscale on and the laptop awake. Train times are offline estimates (about 2 min a stop, 5 min a change); use Google Maps for live times and buses. Map and station data © OpenStreetMap contributors, via Protomaps.
     </p>
   </div>
 </div>

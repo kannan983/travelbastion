@@ -4,6 +4,7 @@
   import { PMTiles, Protocol, FileSource } from 'pmtiles'
   import { layers, namedFlavor } from '@protomaps/basemaps'
   import { MAP_CACHE, MAP_URL, workerUrl } from './lib.js'
+  import { stations, label, lineOf } from './transit.js'
 
   maplibregl.setWorkerUrl(workerUrl)
 
@@ -30,11 +31,38 @@
 </script>
 
 <script>
-  let { places = [], home, focus = null, onselect = () => {} } = $props()
+  // route: segments from routeSegments() in transit.js; origin: where the route starts (home or you).
+  let { places = [], home, focus = null, route = null, origin = null, onselect = () => {} } = $props()
 
   let el
   let map
   let markers = []
+
+  const stationData = {
+    type: 'FeatureCollection',
+    features: stations.map((s) => ({
+      type: 'Feature',
+      properties: { label: label(s), colour: lineOf(s)?.colour ?? '#748477' },
+      geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+    })),
+  }
+
+  function addStations() {
+    map.addSource('stations', { type: 'geojson', data: stationData })
+    map.addLayer({
+      id: 'stations', type: 'circle', source: 'stations', minzoom: 11,
+      paint: {
+        'circle-color': ['get', 'colour'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6],
+      },
+    })
+    map.on('click', 'stations', (e) => {
+      const f = e.features[0]
+      new maplibregl.Popup({ offset: 8, closeButton: false }).setLngLat(f.geometry.coordinates).setText(f.properties.label).addTo(map)
+    })
+    map.on('mouseenter', 'stations', () => (map.getCanvas().style.cursor = 'pointer'))
+    map.on('mouseleave', 'stations', () => (map.getCanvas().style.cursor = ''))
+  }
 
   function pin(color, label, size = 16) {
     const d = document.createElement('button')
@@ -63,17 +91,32 @@
       markers.push(new maplibregl.Marker({ element: m }).setLngLat([p.lng, p.lat]).addTo(map))
     }
 
-    const line = {
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: focus ? [[home.lng, home.lat], [focus.lng, focus.lat]] : [] },
-    }
-    if (map.getSource('route')) map.getSource('route').setData(line)
-    else {
-      map.addSource('route', { type: 'geojson', data: line })
-      map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#0f766e', 'line-width': 3, 'line-dasharray': [2, 1.5] } })
+    if (origin && origin !== home) {
+      const me = pin('#2563eb', 'You', 16)
+      markers.push(new maplibregl.Marker({ element: me }).setLngLat([origin.lng, origin.lat]).addTo(map))
     }
 
-    const pts = [[home.lng, home.lat], ...places.map((p) => [p.lng, p.lat])]
+    // Route: dashed for walking, solid in the line colour for train rides.
+    const segs = route ?? (focus ? [{ coords: [origin ?? home, focus], walk: true }] : [])
+    const lines = {
+      type: 'FeatureCollection',
+      features: segs.map((s) => ({
+        type: 'Feature',
+        properties: { colour: s.colour ?? '#78716c', walk: !!s.walk },
+        geometry: { type: 'LineString', coordinates: s.coords.map((p) => [p.lng, p.lat]) },
+      })),
+    }
+    if (map.getSource('route')) map.getSource('route').setData(lines)
+    else {
+      map.addSource('route', { type: 'geojson', data: lines })
+      map.addLayer({ id: 'route-ride', type: 'line', source: 'route', filter: ['!', ['get', 'walk']],
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'colour'], 'line-width': 5 } }, 'stations')
+      map.addLayer({ id: 'route-walk', type: 'line', source: 'route', filter: ['get', 'walk'],
+        paint: { 'line-color': '#57534e', 'line-width': 3, 'line-dasharray': [1.5, 1.5] } }, 'stations')
+    }
+
+    const pts = [[home.lng, home.lat], ...places.map((p) => [p.lng, p.lat]), ...segs.flatMap((s) => s.coords.map((p) => [p.lng, p.lat]))]
+    if (origin) pts.push([origin.lng, origin.lat])
     const b = pts.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(pts[0], pts[0]))
     // Full-screen map: keep pins clear of the legend (top) and tab bar (bottom).
     map.fitBounds(b, { padding: focus ? 48 : { top: 70, bottom: 150, left: 40, right: 56 }, maxZoom: 15, duration: 0 })
@@ -97,7 +140,10 @@
       })
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
       map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right')
-      map.on('load', draw)
+      map.on('load', () => {
+        addStations()
+        draw()
+      })
     })
     return () => {
       dead = true
@@ -108,8 +154,8 @@
 
   // Redraw markers when places/focus change after load.
   $effect(() => {
-    places, focus
-    if (map?.loaded()) draw()
+    places, focus, route, origin
+    if (map?.getSource('stations')) draw()
   })
 </script>
 

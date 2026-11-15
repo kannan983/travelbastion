@@ -1,5 +1,5 @@
 // Network first, fall back to cache: always fresh on the tailnet, still readable offline.
-const CACHE = 'bastion-v4'
+const CACHE = 'bastion-v5'
 const KEEP = [CACHE, 'bastion-map'] // bastion-map holds the offline map saved by the app
 
 self.addEventListener('install', () => self.skipWaiting())

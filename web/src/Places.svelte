@@ -1,5 +1,7 @@
 <script>
   import { api, HOME, dist, fmtKm, directions } from './lib.js'
+  import { route, nearest, walkMin } from './transit.js'
+  import Codes from './Codes.svelte'
 
   let { places = $bindable(), onselect, toggle, onerror } = $props()
 
@@ -14,7 +16,7 @@
     const origin = sort === 'me' && me ? me : HOME
     const list = places
       .filter((p) => (filter === 'all' ? true : filter === 'done' ? p.visited : !p.visited))
-      .map((p) => ({ p, home: dist(HOME, p), km: dist(origin, p) }))
+      .map((p) => ({ p, home: dist(HOME, p), km: dist(origin, p), trip: route(origin, p), near: nearest(p)[0] }))
     if (sort !== 'added') list.sort((a, b) => a.km - b.km)
     return list
   })
@@ -80,11 +82,20 @@
     {sort === 'me' ? 'Nearest to me ✓' : 'Nearest to me'}
   </button>
 </div>
-<p class="hint">Sorted by distance from {sort === 'me' ? 'your location' : HOME.name}</p>
+<p class="hint">Sorted by distance from {sort === 'me' ? 'your location' : HOME.name} · times are offline MRT estimates</p>
+
+{#if sort === 'me' && me}
+  {@const st = nearest(me)[0]}
+  <div class="near-me card">
+    <span>Nearest MRT to you</span>
+    <strong><Codes station={st.s} /> {st.s.name}</strong>
+    <span>{fmtKm(st.km)} · ~{Math.max(1, Math.round(walkMin(st.km)))} min walk</span>
+  </div>
+{/if}
 
 {#if shown.length}
   <ul>
-    {#each shown as { p, home, km } (p.id)}
+    {#each shown as { p, home, km, trip, near } (p.id)}
       <li class="card" class:visited={p.visited}>
         <label class="check">
           <input type="checkbox" checked={p.visited} onchange={() => toggle(p)} />
@@ -93,8 +104,10 @@
         <button class="info" onclick={() => onselect(p)}>
           <span class="name">{p.name}</span>
           <span class="km">
-            {fmtKm(home)} from home{#if sort === 'me' && me} · {fmtKm(km)} from you{/if}
+            {sort === 'me' && me ? `${fmtKm(km)} from you` : fmtKm(home)}
+            · {trip.mode === 'train' ? `~${Math.round(trip.min)} min by MRT` : trip.mode === 'walk' ? `~${Math.max(1, Math.round(trip.min))} min walk` : 'no MRT nearby'}
           </span>
+          <span class="station"><Codes station={near.s} /> {near.s.name} · {fmtKm(near.km)}</span>
         </button>
         <a class="btn soft go" href={directions(p)} target="_blank" rel="noopener">Go</a>
       </li>
@@ -143,5 +156,8 @@
   }
   .name { font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .km { font-size: .8rem; color: var(--accent); }
+  .station { font-size: .78rem; color: var(--muted); }
+  .near-me { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; padding: .7rem 1rem; margin-bottom: .75rem; font-size: .9rem; }
+  .near-me span { color: var(--muted); }
   .go { flex: none; padding: .55rem 1rem; font-size: .9rem; }
 </style>

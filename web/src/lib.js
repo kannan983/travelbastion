@@ -14,13 +14,7 @@ export async function api(path, method = 'GET', body) {
   return res.status === 204 ? null : res.json()
 }
 
-export function dist(a, b) {
-  const r = Math.PI / 180
-  const h =
-    Math.sin(((b.lat - a.lat) * r) / 2) ** 2 +
-    Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2
-  return 12742 * Math.asin(Math.sqrt(h))
-}
+export { dist } from './transit.js'
 
 export const fmtKm = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`)
 
