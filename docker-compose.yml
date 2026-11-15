@@ -1,0 +1,10 @@
+services:
+  travelbastion:
+    build: .
+    container_name: travelbastion
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8740:8740"
+    volumes:
+      - ./data:/data
+      - ./map:/map:ro

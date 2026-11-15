@@ -1,0 +1,10 @@
+.claude/
+.moai/
+.serena/
+memory/
+node_modules/
+web/dist/
+data/
+*.db
+.env
+map/

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Bastion" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>TravelBastion · Singapore</title>
+  </head>
+  <body>
+    <script>
+      window.onerror = function (m, s, l, c) {
+        var pre = document.createElement('pre')
+        pre.style.cssText = 'white-space:pre-wrap;padding:1rem;color:#991b1b'
+        pre.textContent = m + ' @ ' + s + ':' + l + ':' + c + '\n' + navigator.userAgent
+        document.body.appendChild(pre)
+      }
+      window.onunhandledrejection = function (e) { window.onerror(String(e.reason), '', 0, 0) }
+    </script>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
